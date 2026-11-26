@@ -1,6 +1,6 @@
 # Roadmap
 
-Spaced-repetition flashcards built with Next.js, Fastify and PostgreSQL.
+Spaced-repetition flashcards built with Next.js, PostgreSQL and TypeScript, with a Node (Fastify) API split out later.
 I use it for German vocabulary and for every interview question I failed.
 
 ## How to read this file
@@ -12,6 +12,17 @@ I use it for German vocabulary and for every interview question I failed.
   `[prep:react]` `[prep:next]` `[prep:ts]` `[prep:qa]` `[prep:sec]` `[prep:css]` `[prep:arch]` `[prep:scen]` interview-prep areas.
 - Frontend comes first. Backend is deliberately "essentials only". Anything in **Later** stays parked until after the offer.
 
+## Two stages
+
+1. **Stage 1, Next.js only (Phases 0–3).** Next talks to Postgres directly from server code, like the official
+   Next.js Learn course. All SQL lives in a server-only data layer (`repositories` + `services`), never in
+   components or Server Actions. That data layer is the future API.
+2. **Stage 2, Node API (Phase 4 onward).** The data layer moves into a Fastify app in `apps/api`.
+   Next becomes a BFF: Server Components and Server Actions call the API from the server.
+
+Why this order: a working product sooner, one new thing at a time, and a real "why we split the backend out"
+story for interviews instead of an architecture chosen on day one.
+
 ## v1 scope
 
 **In:** sign in · decks · cards (front, back, example) · daily review with spaced repetition ·
@@ -21,46 +32,44 @@ optimistic grading · basic stats · daily "cards due" email · deployed with a 
 
 ---
 
-## Phase 0 — Skeleton, deployed on day one `[p2]` `[b1]`
+# Stage 1 — Next.js only
+
+## Phase 0 — Skeleton, deployed on day one `[p2]` `[prep:next]`
 
 **Build**
-- [ ] One evening in `playground/`: raw `node:http` server, zero framework — read the body stream, parse JSON, route, status codes, graceful shutdown
-- [ ] npm workspaces: `apps/web`, `apps/api`, `packages/shared`
-- [ ] `docker-compose.yml` with Postgres 17; `.env.example` documenting every variable
-- [ ] Fastify on Node 24 with `node --watch`; `tsc --noEmit` for type checks; `GET /health`
-- [ ] Next.js 16 app that renders data from the API on the server
-- [ ] Deploy now: web on Vercel, API + Postgres on Railway. Ship the skeleton, then grow it
+- [ ] pnpm workspaces from the start: `apps/web`, `packages/shared` (`apps/api` comes in Phase 4)
+- [ ] `docker-compose.yml` with Postgres 18; `.env.example` documenting every variable
+- [ ] Next.js 16 app in `apps/web`; `src/server/db.ts` with `import 'server-only'`; one page reads a row from Postgres in a Server Component
+- [ ] Deploy now: web on Vercel, Postgres hosted (Neon or Railway). Ship the skeleton, then grow it
 
 **Done when**
-- [ ] Wrote a working HTTP server with zero dependencies, and can explain what Fastify adds on top
-- [ ] Fresh clone runs with `docker compose up -d` plus one command per app
-- [ ] A public URL shows data that went browser → Next server → API → Postgres and back
+- [ ] Fresh clone runs with `docker compose up -d` plus one command
+- [ ] A public URL shows data that went browser → Next server → Postgres and back
+- [ ] Importing `src/server/*` from a Client Component fails the build
 
-**Interview story:** "What does a Node framework do under the hood?" — answered from the raw server.
+**Interview story:** "What runs on the server and what runs in the browser in this app, and how do you know?"
 
 ---
 
-## Phase 1 — Decks and cards, end to end `[p2]` `[b1]` `[b2]` `[prep:next]` `[prep:ts]`
+## Phase 1 — Decks and cards, end to end `[p2]` `[b2]` `[prep:next]` `[prep:ts]`
 
 **Build**
 - [ ] Schema + migrations: `users`, `decks`, `cards`, `reviews`; `snake_case`, real foreign keys and constraints
 - [ ] Raw SQL with `pg` for the first queries (at least 3 stay raw for good), then Drizzle
-- [ ] Fastify CRUD for decks and cards: Zod validation, cursor pagination, one error shape `{ error: { code, message, details? } }`
-- [ ] Zod schemas in `packages/shared`, used by both Server Actions and the API
-- [ ] Integration tests (Vitest) against a running server and a real test database
-- [ ] Graceful shutdown on `SIGTERM`: stop accepting, finish in-flight requests, drain the `pg` pool
+- [ ] Data layer: `repositories` (SQL only) and `services` (rules), plain TypeScript with no Next imports, so it can move to the API unchanged
+- [ ] Zod schemas in `packages/shared`; every Server Action validates input before calling a service
+- [ ] Cursor pagination for cards
 - [ ] Next: reads in Server Components, mutations via Server Actions + `useActionState`
 - [ ] Caching on purpose: what is cached, and how it's invalidated after each mutation
 - [ ] Streaming with Suspense; `loading` / `error` / empty states for every route
+- [ ] Service tests (Vitest) against a real test database
 - [ ] README section: the Server vs Client Component boundary and why it sits where it does
 
 **Done when**
-- [ ] API returns correct status codes and one consistent error shape
 - [ ] Every input is validated before it reaches business logic
-- [ ] Integration tests pass against a running server
+- [ ] Service tests pass against a real database
 - [ ] Migrations run forward and back cleanly
-- [ ] Can explain CORS end to end: why Postman works and the browser doesn't
-- [ ] No `any`, no `SELECT *`, no hardcoded URLs
+- [ ] No SQL outside `repositories`; no `any`, no `SELECT *`, no hardcoded URLs
 
 **Interview story:** "Walk me through a mutation: from the form submit to the row in Postgres and back to a fresh UI."
 
@@ -72,7 +81,7 @@ The product story, and most of the React interview material.
 
 **Build**
 - [ ] SM-2 scheduling as pure functions with unit tests (FSRS, used by modern Anki, as a stretch goal)
-- [ ] API: due cards for today; submit a grade
+- [ ] Services: due cards for today; submit a grade
 - [ ] Review screen: flip animation with `transform` / `opacity` only
 - [ ] Keyboard-first: Space flips, 1–4 grades; visible focus; screen-reader announcements
 - [ ] Optimistic grading with `useOptimistic`: instant UI, rollback on failure
@@ -94,7 +103,7 @@ The product story, and most of the React interview material.
 
 **Build**
 - [ ] Session auth by hand: argon2 hashing, session table, `HttpOnly` / `Secure` / `SameSite` cookies
-- [ ] `proxy.ts` for redirects only (UX); a real check inside every Server Action and every API route
+- [ ] `proxy.ts` for redirects only (UX); a real check inside every Server Action and every data read
 - [ ] Every query scoped to the current user; one user can never read or change another's cards
 - [ ] Decide, and write down, whether to swap in a library (e.g. Better Auth) and why
 - [ ] Playwright flow: sign in → review a deck
@@ -108,7 +117,33 @@ The product story, and most of the React interview material.
 
 ---
 
-## Phase 4 — Postgres where it shows in interviews `[b2]`
+# Stage 2 — Node API
+
+## Phase 4 — Extract the API `[b1]` `[b3]` `[prep:arch]`
+
+**Build**
+- [ ] One evening in `playground/`: raw `node:http` server, zero framework — read the body stream, parse JSON, route, status codes, graceful shutdown
+- [ ] Fastify on Node 24 in `apps/api`, `node --watch` with native TS type stripping, `tsc --noEmit`; `GET /health`
+- [ ] Move `repositories` and `services` from `apps/web` into `apps/api`; Fastify routes call the same services
+- [ ] Routes validate with the same Zod schemas from `packages/shared` (`fastify-type-provider-zod`)
+- [ ] One error shape for every route: `{ error: { code, message, details? } }`, with correct status codes
+- [ ] Next becomes a BFF: Server Components and Server Actions call the API from the server; `apps/web` no longer imports `pg`
+- [ ] Auth handover: decide where sessions are validated (API owns sessions, or Next validates and passes the user to the API with an internal secret) and record it
+- [ ] Integration tests (Vitest) against a running API and a real test database
+- [ ] Graceful shutdown on `SIGTERM`: stop accepting, finish in-flight requests, drain the `pg` pool
+- [ ] Deploy the API (Railway); the browser never calls it directly
+
+**Done when**
+- [ ] Wrote a working HTTP server with zero dependencies, and can explain what Fastify adds on top
+- [ ] The UI behaves exactly as before the split; the Phase 1–3 tests still pass
+- [ ] `apps/web` has no database dependency
+- [ ] Can explain CORS end to end: why Postman works and the browser doesn't, and why this setup doesn't need it
+
+**Interview story:** "Why I started with Next.js only, why I split the backend out, and what the split cost."
+
+---
+
+## Phase 5 — Postgres where it shows in interviews `[b2]`
 
 **Build**
 - [ ] Seed script: 100k+ cards and reviews for realistic numbers
@@ -124,10 +159,10 @@ The product story, and most of the React interview material.
 
 ---
 
-## Phase 5 — Production `[b3]` `[p2]` `[prep:scen]`
+## Phase 6 — Production `[b3]` `[p2]` `[prep:scen]`
 
 **Build**
-- [ ] One background job: daily "cards due" email, with retries and backoff
+- [ ] One background job in the API: daily "cards due" email, with retries and backoff
 - [ ] Sentry on frontend and backend
 - [ ] CI: tests run before every deploy; push to main deploys
 - [ ] Real domain
@@ -148,7 +183,7 @@ The product story, and most of the React interview material.
 
 ---
 
-## Phase 6 — Polish `[p3]` `[prep:arch]`
+## Phase 7 — Polish `[p3]` `[prep:arch]`
 
 - [ ] README: how to run it, architecture diagram, decisions, trade-offs, what's next
 - [ ] 2-minute demo pitch, rehearsed in English
@@ -165,6 +200,11 @@ file uploads to S3/R2 · admin and shared decks · AWS · Go.
 ## Decisions log
 
 Date, decision, why, alternatives considered.
+
+- **2026-11-03** — Restarted from scratch; the first prototype is kept in `v0`.
+- **2026-11-26** — pnpm instead of npm. Why: what I use everywhere else; strict `node_modules`. Alternative: npm workspaces.
+- **2026-11-26** — Next.js only first, Fastify API extracted in Phase 4. Why: a usable product sooner, one new thing at a time,
+  and a real story about splitting the backend. Alternative: BFF + API from day one (more setup before anything works).
 
 ## Measurements
 
