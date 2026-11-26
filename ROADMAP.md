@@ -1,7 +1,7 @@
 # Roadmap
 
 Spaced-repetition flashcards built with Next.js, PostgreSQL and TypeScript, with a Node (Fastify) API split out later.
-I use it for German vocabulary and for every interview question I failed.
+I use it for German vocabulary and for tech concepts I want to keep fresh.
 
 ## How to read this file
 
@@ -45,7 +45,7 @@ optimistic grading · basic stats · daily "cards due" email · deployed with a 
 **Done when**
 - [ ] Fresh clone runs with `docker compose up -d` plus one command
 - [ ] A public URL shows data that went browser → Next server → Postgres and back
-- [ ] Importing `src/server/*` from a Client Component fails the build
+- [ ] Importing `@/server` from a Client Component fails the build; deep imports into `src/server/*` (alias or relative) fail lint, and lint gates the deploy
 
 **Interview story:** "What runs on the server and what runs in the browser in this app, and how do you know?"
 
@@ -123,7 +123,7 @@ The product story, and most of the React interview material.
 
 **Build**
 - [ ] One evening in `playground/`: raw `node:http` server, zero framework — read the body stream, parse JSON, route, status codes, graceful shutdown
-- [ ] Fastify on Node 24 in `apps/api`, `node --watch` with native TS type stripping, `tsc --noEmit`; `GET /health`
+- [ ] Fastify on Node 26 in `apps/api`, `node --watch` with native TS type stripping, `tsc --noEmit`; `GET /health`
 - [ ] Move `repositories` and `services` from `apps/web` into `apps/api`; Fastify routes call the same services
 - [ ] Routes validate with the same Zod schemas from `packages/shared` (`fastify-type-provider-zod`)
 - [ ] One error shape for every route: `{ error: { code, message, details? } }`, with correct status codes
@@ -185,6 +185,7 @@ The product story, and most of the React interview material.
 
 ## Phase 7 — Polish `[p3]` `[prep:arch]`
 
+- [ ] Before sharing the repo link: remove all interview-prep wording from public docs ("Interview story" lines, "interview" mentions, "after the offer", tracker tags like `[prep:*]`) and move it to private notes
 - [ ] README: how to run it, architecture diagram, decisions, trade-offs, what's next
 - [ ] 2-minute demo pitch, rehearsed in English
 - [ ] Design flash_cards for 1M users, aloud
@@ -205,6 +206,17 @@ Date, decision, why, alternatives considered.
 - **2026-11-26** — pnpm instead of npm. Why: what I use everywhere else; strict `node_modules`. Alternative: npm workspaces.
 - **2026-11-26** — Next.js only first, Fastify API extracted in Phase 4. Why: a usable product sooner, one new thing at a time,
   and a real story about splitting the backend. Alternative: BFF + API from day one (more setup before anything works).
+- **2026-11-26** — Node 26 LTS instead of 24, pinned via `.nvmrc` + `engines: "26.x"`. Why: Active LTS since Oct 2026 and Vercel's default,
+  so dev and prod run the same version. Alternative: Node 24 (Maintenance LTS, would need a manual Vercel override).
+- **2026-11-26** — pnpm pinned via `packageManager`, no Corepack. Why: Corepack isn't bundled since Node 25; pnpm 12 switches itself
+  to the pinned version (verified). Alternative: Corepack installed separately, or pin pnpm in mise.
+- **2026-11-26** — Tailwind v4 for the UI, CSS Modules for the review card flip animation. Why: fast UI work and market fit,
+  hand-written CSS where it reads better. Alternative: CSS Modules only (more CSS practice, slower UI work).
+- **2026-11-26** — ESLint (flat config, `eslint-config-next`) + Prettier with `prettier-plugin-tailwindcss`. Why: Next-specific rules
+  (hooks, Image, Link, CWV) and the industry default. Alternatives: Biome or oxlint (faster, but lack some `eslint-config-next` rules).
+- **2026-11-26** — One door into the data layer: `src/server/index.ts` is the only file with `import 'server-only'`; deep imports are
+  blocked by ESLint. Why: `server-only` throws outside Next, so services/repositories must stay plain to move to Fastify unchanged;
+  in Phase 4 only the door's implementation changes. Alternative: `server-only` in every server file (breaks Vitest and Fastify).
 
 ## Measurements
 
