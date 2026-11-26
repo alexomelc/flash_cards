@@ -1,0 +1,17 @@
+# deps
+node_modules/
+
+# build output
+.next/
+dist/
+*.tsbuildinfo
+coverage/
+
+# env: only the examples are committed
+.env
+.env.*
+!.env.example
+
+# tooling
+.vercel/
+.DS_Store

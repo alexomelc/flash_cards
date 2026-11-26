@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Dependencies allowed to run install scripts (pnpm blocks them by default).
+# Both are optional native helpers with prebuilt binaries, so their scripts stay off.
+allowBuilds:
+  sharp: false
+  unrs-resolver: false

@@ -1,0 +1,23 @@
+services:
+  db:
+    # Debian-based, not Alpine: glibc locales give correct collation for German (ä, ö, ü, ß).
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-flash}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-flash}
+      POSTGRES_DB: ${POSTGRES_DB:-flash_cards}
+    ports:
+      # Bound to localhost only: the dev DB is not reachable from the network.
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      # Postgres 18 images keep data in /var/lib/postgresql/18/docker,
+      # so the volume is mounted one level up (not .../data as in older images).
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  pgdata:

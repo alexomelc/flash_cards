@@ -1,0 +1,6 @@
+pnpm-lock.yaml
+.next/
+next-env.d.ts
+coverage/
+# Hand-written docs: keep their line wrapping as is.
+*.md
