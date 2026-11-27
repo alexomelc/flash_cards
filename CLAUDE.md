@@ -77,7 +77,7 @@ browser ──► Next.js (apps/web) ──server-side──► Fastify API (app
 |---|---|---|
 | Order | Next.js only first; Fastify API extracted in Phase 4 | Working product sooner, one new thing at a time, a real "why we split" story |
 | Repo | Monorepo, pnpm workspaces: `apps/web`, `packages/shared` now, `apps/api` in Phase 4 | Shared Zod schemas and types; no restructure when the API arrives |
-| Data access (stage 1) | Only `apps/web/src/server` touches Postgres. App code imports only the door `@/server` (`src/server/index.ts`, the one file with `import 'server-only'`); deep imports are blocked by ESLint `no-restricted-imports`. Services, repositories and `db.ts` stay plain TS | That folder is the future API: it moves to Fastify unchanged, and in Phase 4 only the door's implementation changes (services → API calls) |
+| Data access (stage 1) | Only `apps/web/src/server` touches Postgres. From Phase 1, app code imports only the door `@/server` (`src/server/index.ts`, the one file with `import 'server-only'`); deep imports are blocked by ESLint `no-restricted-imports`. Services, repositories and `db.ts` stay plain TS | That folder is the future API: it moves to Fastify unchanged, and in Phase 4 only the door's implementation changes (services → API calls) |
 | Data access (stage 2) | Only the API talks to Postgres. Next calls the API from the server (BFF) | One owner of data and rules; the browser never calls the API directly |
 | Services | Plain TypeScript: no imports from `next/*`, no `cookies()`, no `revalidatePath` inside. The caller passes the user in | Same code runs in a Server Action today and a Fastify route later |
 | API (stage 2) | Fastify + `fastify-type-provider-zod` | Schema-first validation, good TS |
@@ -102,7 +102,7 @@ Record every new decision here with a one-line "why", and in the decisions log i
 ```
 apps/web/          Next.js app
   src/app/         Routes, Server Components, Server Actions
-  src/server/      Stage 1 data layer: index.ts (the door, server-only), db.ts, repositories/, services/
+  src/server/      Stage 1 data layer: index.ts (the door, server-only; Phase 1), db.ts, repositories/, services/
 apps/api/          Fastify API (Phase 4; receives src/server from apps/web)
 packages/shared/   Zod schemas and shared types
 migrations/        SQL migrations

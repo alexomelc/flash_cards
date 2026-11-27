@@ -39,13 +39,13 @@ optimistic grading · basic stats · daily "cards due" email · deployed with a 
 **Build**
 - [ ] pnpm workspaces from the start: `apps/web`, `packages/shared` (`apps/api` comes in Phase 4)
 - [ ] `docker-compose.yml` with Postgres 18; `.env.example` documenting every variable
-- [ ] Next.js 16 app in `apps/web`; `src/server/db.ts` with `import 'server-only'`; one page reads a row from Postgres in a Server Component
+- [ ] Next.js 16 app in `apps/web`; `src/server/db.ts` (plain TS, one `pg` Pool); one page reads a row from Postgres in a Server Component
 - [ ] Deploy now: web on Vercel, Postgres hosted (Neon or Railway). Ship the skeleton, then grow it
 
 **Done when**
 - [ ] Fresh clone runs with `docker compose up -d` plus one command
 - [ ] A public URL shows data that went browser → Next server → Postgres and back
-- [ ] Importing `@/server` from a Client Component fails the build; deep imports into `src/server/*` (alias or relative) fail lint, and lint gates the deploy
+- [ ] Lint gates the deploy (`eslint . && next build`)
 
 **Interview story:** "What runs on the server and what runs in the browser in this app, and how do you know?"
 
@@ -57,6 +57,7 @@ optimistic grading · basic stats · daily "cards due" email · deployed with a 
 - [ ] Schema + migrations: `users`, `decks`, `cards`, `reviews`; `snake_case`, real foreign keys and constraints
 - [ ] Raw SQL with `pg` for the first queries (at least 3 stay raw for good), then Drizzle
 - [ ] Data layer: `repositories` (SQL only) and `services` (rules), plain TypeScript with no Next imports, so it can move to the API unchanged
+- [ ] The door: `src/server/index.ts` with `import 'server-only'` is the only entry point for app code; ESLint `no-restricted-imports` blocks deep imports (alias and relative)
 - [ ] Zod schemas in `packages/shared`; every Server Action validates input before calling a service
 - [ ] Cursor pagination for cards
 - [ ] Next: reads in Server Components, mutations via Server Actions + `useActionState`
@@ -70,6 +71,7 @@ optimistic grading · basic stats · daily "cards due" email · deployed with a 
 - [ ] Service tests pass against a real database
 - [ ] Migrations run forward and back cleanly
 - [ ] No SQL outside `repositories`; no `any`, no `SELECT *`, no hardcoded URLs
+- [ ] Importing `@/server` from a Client Component fails the build; a deliberate deep import (alias and relative) fails lint
 
 **Interview story:** "Walk me through a mutation: from the form submit to the row in Postgres and back to a fresh UI."
 
@@ -165,6 +167,7 @@ The product story, and most of the React interview material.
 - [ ] One background job in the API: daily "cards due" email, with retries and backoff
 - [ ] Sentry on frontend and backend
 - [ ] CI: tests run before every deploy; push to main deploys
+- [ ] CI: lint and typecheck as their own steps; drop `eslint .` from the `apps/web` build script (it's the gate until CI exists)
 - [ ] Real domain
 - [ ] Core Web Vitals / Lighthouse before and after one optimization
 - [ ] Optional: Stripe "Pro" plan with a webhook that survives being delivered twice
@@ -217,6 +220,7 @@ Date, decision, why, alternatives considered.
 - **2026-11-26** — One door into the data layer: `src/server/index.ts` is the only file with `import 'server-only'`; deep imports are
   blocked by ESLint. Why: `server-only` throws outside Next, so services/repositories must stay plain to move to Fastify unchanged;
   in Phase 4 only the door's implementation changes. Alternative: `server-only` in every server file (breaks Vitest and Fastify).
+  Introduced in Phase 1 with the first service: in Phase 0 there is nothing behind the door to protect.
 
 ## Measurements
 
